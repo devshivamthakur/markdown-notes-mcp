@@ -33,31 +33,78 @@ uv sync
 uv run main.py
 ```
 
-STDIO is the default transport. Notes are stored in `./notes`; override it with
-the `NOTES_DIR` environment variable.
+The server runs over **Streamable HTTP** by default at
+`http://127.0.0.1:8000/mcp`. Configure it with environment variables:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `MCP_TRANSPORT` | `http` | `http`, `streamable-http`, `sse`, or `stdio`. |
+| `MCP_HOST` | `127.0.0.1` | Host/interface to bind to (`0.0.0.0` to expose on the network). |
+| `MCP_PORT` | `8000` | Port to listen on. |
+| `MCP_PATH` | `/mcp` | URL path of the MCP endpoint. |
+| `NOTES_DIR` | `./notes` | Directory where notes are stored. |
+
+For example:
+
+```sh
+MCP_HOST=0.0.0.0 MCP_PORT=9000 uv run main.py
+```
+
+To use the original stdio transport instead:
+
+```sh
+MCP_TRANSPORT=stdio uv run main.py
+```
 
 ## Register with OpenCode
 
-Add this to `opencode.json` (paths must be absolute):
+Start the server, then add it as a remote server:
+
+```sh
+opencode mcp add markdown-notes --url http://127.0.0.1:8000/mcp
+```
+
+Or add it to `opencode.json` manually:
 
 ```json
 {
+  "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {
-      "markdown-notes-mcp": {
-        "type": "local",
-        "command": [
-          "uv",
-          "run",
-          "/absolute/path/to/markdown-notes-mcp/main.py"
-        ]
+      "markdown-notes": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8000/mcp"
       }
     }
   }
 }
 ```
 
-or use it with any other MCP client that supports local stdio servers.
+To keep using stdio instead (OpenCode launches the server itself):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "markdown-notes": {
+        "type": "local",
+        "command": [
+          "uv",
+          "run",
+          "/absolute/path/to/markdown-notes-mcp/main.py"
+        ],
+        "environment": {
+          "MCP_TRANSPORT": "stdio"
+        }
+      }
+    }
+  }
+}
+```
+
+or use it with any other MCP client that supports Streamable HTTP or local
+stdio servers.
 
 ## Test
 

@@ -10,7 +10,8 @@ Each file starts with a small YAML-style front matter block:
     updated: 2026-12-06T10:00:00+00:00
     ---
 
-Run with ``uv run main.py`` (stdio transport).
+Run with ``uv run main.py`` (HTTP transport, default http://127.0.0.1:8000/mcp).
+Set ``MCP_TRANSPORT=stdio`` to use stdio instead.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from pathlib import Path
 
 from fastmcp import FastMCP
 
-mcp = FastMCP("markdown-notes-mcp", "0.1.0")
+mcp = FastMCP("markdown-notes-mcp", version="0.1.0")
 
 NOTES_DIR = Path(
     os.environ.get("NOTES_DIR", Path(__file__).parent / "notes")
@@ -198,4 +199,13 @@ def notes_index() -> str:
 
 
 if __name__ == "__main__":
-    mcp.run()
+    transport = os.environ.get("MCP_TRANSPORT", "http").lower()
+    if transport == "stdio":
+        mcp.run(transport="stdio")
+    else:
+        mcp.run(
+            transport=transport,
+            host=os.environ.get("MCP_HOST", "127.0.0.1"),
+            port=int(os.environ.get("MCP_PORT", "8000")),
+            path=os.environ.get("MCP_PATH", "/mcp"),
+        )
